@@ -1,0 +1,58 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: find lib appinfo templates -name '*.php' -print0 | xargs -0 -n1 php -l
+        working-directory: app
+      - run: composer install && composer test
+        working-directory: app
+      - run: npm ci --ignore-scripts && npm run build
+        working-directory: app
+      - run: python3 dev/l10n.py && git diff --exit-code app/l10n
+      - run: dev/package.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: scandock, path: build/scandock.tar.gz }
+
+  receiver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y samba smbclient && sudo systemctl stop smbd nmbd && sudo pip install --break-system-packages pymap
+      - run: sudo python3 -m unittest discover -s tests -t .
+        working-directory: receiver
+      - run: docker build receiver
+
+  whole-way:
+    needs: app
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nextcloud: ['33', '34', '35']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'pdo_sqlite, gd, zip, intl' }
+      - uses: actions/download-artifact@v4
+        with: { name: scandock }
+      - run: |
+          curl -sfL https://download.nextcloud.com/server/releases/latest-${{ matrix.nextcloud }}.tar.bz2 | tar -xj
+          tar -xzf scandock.tar.gz -C nextcloud/apps
+          php nextcloud/occ maintenance:install --database sqlite --admin-user admin --admin-pass "$(openssl rand -hex 12)"
+          php nextcloud/occ app:enable scandock
+          PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8088 -t nextcloud > web.log 2>&1 &
+          sleep 3
+          pip install --break-system-packages pymap
+          python3 dev/e2e.py http://127.0.0.1:8088 php nextcloud/occ

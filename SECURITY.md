@@ -1,0 +1,14 @@
+# Security
+
+Please report vulnerabilities privately through "Report a vulnerability" in the Security tab of this repository, not as a public issue.
+
+What to know before using ScanDock:
+
+- The receiver belongs in the local network. Never open port 445 to the internet.
+- Scanners usually do not encrypt the way to the receiver. Keep both in the same trusted network.
+- SMB 1 is not offered.
+- Whoever controls the receiver can read scans that are waiting there and the password of its network folder. Its token can only deliver scans, not read files in Nextcloud. Remove a lost receiver in the settings.
+- All inboxes of a receiver share one user and password. Whoever knows them can also read scans of other inboxes during the seconds before they are uploaded.
+- Mailboxes are only read, always with TLS. Allowed senders are a filter, not proof of who wrote a mail.
+- At Microsoft, ScanDock may read and change all mails of the account that signed in, because Microsoft offers no smaller permission for IMAP. It only reads. The refresh token stays in Nextcloud, the receiver gets access for about an hour at a time.
+- The passwords of network folder and mailboxes are stored encrypted in the Nextcloud database, because the receiver needs them. The receiver keeps a copy in its data volume.

@@ -1,0 +1,8 @@
+{
+	"name": "scandock/scandock",
+	"license": "AGPL-3.0-or-later",
+	"require-dev": {"phpunit/phpunit": "^11.5"},
+	"autoload-dev": {"psr-4": {"OCA\\ScanDock\\": "lib/"}},
+	"scripts": {"test": "phpunit tests/unit"},
+	"config": {"platform": {"php": "8.2.0"}, "sort-packages": true}
+}

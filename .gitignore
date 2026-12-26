@@ -1,0 +1,11 @@
+app/vendor/
+app/node_modules/
+app/js/
+app/css/
+build/
+.env
+.phpunit.cache/
+.phpunit.result.cache
+__pycache__/
+# internal plan with local paths
+PLAN.md

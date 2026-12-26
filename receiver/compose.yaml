@@ -1,0 +1,18 @@
+# ScanDock receiver. Put SCANDOCK_URL and SCANDOCK_CODE in a file named .env next to this one.
+services:
+  scandock:
+    # Downloaded if the source code is not next to this file
+    image: ghcr.io/dexone-ch/scandock-receiver:0.4.1
+    build: .
+    restart: unless-stopped
+    environment:
+      SCANDOCK_URL: ${SCANDOCK_URL:?Address of Nextcloud, for example https://cloud.example.org}
+      SCANDOCK_CODE: ${SCANDOCK_CODE:?Pairing code from the ScanDock settings in Nextcloud}
+    ports:
+      # Reachable from the local network. Never open this port to the internet.
+      - "445:445"
+    volumes:
+      # Scans wait here until Nextcloud has confirmed them
+      - scandock:/var/lib/scandock
+volumes:
+  scandock:
