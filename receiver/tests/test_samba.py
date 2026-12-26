@@ -27,7 +27,7 @@ class SambaTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.dir = Path(tmp.name)
         # smbd leaves root for the owner of the folders, as in the container
-        owner = "nobody" if os.geteuid() == 0 else getpass.getuser()
+        owner = os.environ.get("SUDO_USER") or getpass.getuser()
         self.dir.chmod(0o755)
         (self.dir / "inbox").mkdir()
         (self.dir / "scan.pdf").write_bytes(b"%PDF-1.4\nx\n%%EOF\n")
