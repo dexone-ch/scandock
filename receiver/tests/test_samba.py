@@ -5,6 +5,7 @@
 Without root, the system users must exist, for example through nss_wrapper.
 """
 import getpass
+import os
 import shutil
 import socket
 import subprocess
@@ -25,12 +26,15 @@ class SambaTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory(prefix="sd")
         self.addCleanup(tmp.cleanup)
         self.dir = Path(tmp.name)
+        # smbd leaves root for the owner of the folders, as in the container
+        owner = "nobody" if os.geteuid() == 0 else getpass.getuser()
+        self.dir.chmod(0o755)
         (self.dir / "inbox").mkdir()
         (self.dir / "scan.pdf").write_bytes(b"%PDF-1.4\nx\n%%EOF\n")
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             self.port = s.getsockname()[1]
-        self.samba = Samba(self.dir / "inbox", self.dir / "state", getpass.getuser(), self.port)
+        self.samba = Samba(self.dir / "inbox", self.dir / "state", owner, self.port)
         self.addCleanup(self.samba.stop)
         self.apply(A, B)
         for _ in range(50):
