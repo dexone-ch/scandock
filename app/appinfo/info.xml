@@ -8,14 +8,15 @@
 	<description><![CDATA[ScanDock takes scans from network scanners and files them in the right Nextcloud folder. It can also fetch PDF and picture attachments from mailboxes (IMAP, Microsoft 365, Outlook.com).
 
 ScanDock needs a small helper program, the receiver, that runs with Docker on the Nextcloud server or another computer in the scanner's network.]]></description>
-	<version>0.4.1</version>
-	<licence>agpl</licence>
+	<version>0.4.2</version>
+	<licence>AGPL-3.0-or-later</licence>
 	<author>ScanDock contributors</author>
 	<namespace>ScanDock</namespace>
 	<category>files</category>
 	<website>https://github.com/dexone-ch/scandock</website>
 	<bugs>https://github.com/dexone-ch/scandock/issues</bugs>
 	<repository>https://github.com/dexone-ch/scandock</repository>
+	<screenshot>https://raw.githubusercontent.com/dexone-ch/scandock/main/docs/images/uebersicht.png</screenshot>
 	<dependencies>
 		<php min-version="8.2"/>
 		<nextcloud min-version="33" max-version="35"/>

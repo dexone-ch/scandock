@@ -13,7 +13,7 @@ Many printers can only save scans to a network folder. ScanDock gives them one a
 - The receiver only makes outgoing connections, no open port towards Nextcloud
 - Administrators are notified about failed scans and silent receivers
 
-**Status: 0.4.1, early version. Tested with a Canon MF657Cdw. Mailboxes have been tested with a test server, the connection also with mailcow. The sign-in at Microsoft has only been tested against a simulated service so far. Feedback is welcome.**
+**Status: 0.4.2, early version. Tested with a Canon MF657Cdw. Mailboxes have been tested with a test server, the connection also with mailcow. The sign-in at Microsoft has only been tested against a simulated service so far. Feedback is welcome.**
 
 ![Admin page](docs/images/uebersicht.png)
 

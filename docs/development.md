@@ -9,6 +9,7 @@
     cd app && npm ci && npm run build
     python3 dev/l10n.py        # after changing texts, builds l10n/*.js
     dev/package.sh             # build/scandock.tar.gz
+    dev/sign.sh /path/to/nextcloud/occ   # signs that package for the App Store
 
 ## Tests
 

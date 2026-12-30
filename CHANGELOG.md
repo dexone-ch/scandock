@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+- Signed package for the Nextcloud App Store, nothing else has changed
+
 ## 0.4.1
 
 - Clearer settings: folders and mailboxes come first, the receiver is explained and its rare actions are in a menu

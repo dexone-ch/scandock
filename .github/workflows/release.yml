@@ -1,4 +1,6 @@
-# A tag like v0.4.1 builds the app package and the receiver image
+# A tag like v0.4.2 builds the receiver image and prepares a draft release.
+# The app package is signed on the developer machine (dev/sign.sh), because the key never leaves it.
+# Add that build/scandock.tar.gz to the draft, then publish it.
 name: Release
 on:
   push:
@@ -29,5 +31,5 @@ jobs:
           docker buildx build receiver --push --platform linux/amd64,linux/arm64 \
             --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
             -t "$IMAGE:${GITHUB_REF_NAME#v}" -t "$IMAGE:latest"
-      - run: gh release create "$GITHUB_REF_NAME" build/scandock.tar.gz receiver/compose.yaml --title "ScanDock ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md"
+      - run: gh release create "$GITHUB_REF_NAME" receiver/compose.yaml --draft --title "ScanDock ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md"
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }

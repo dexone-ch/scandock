@@ -2,7 +2,7 @@
 services:
   scandock:
     # Downloaded if the source code is not next to this file
-    image: ghcr.io/dexone-ch/scandock-receiver:0.4.1
+    image: ghcr.io/dexone-ch/scandock-receiver:0.4.2
     build: .
     restart: unless-stopped
     environment:
