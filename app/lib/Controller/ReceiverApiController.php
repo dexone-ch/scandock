@@ -14,6 +14,7 @@ use OCA\ScanDock\Exception\SignInException;
 use OCA\ScanDock\Service\InboxService;
 use OCA\ScanDock\Service\MailboxService;
 use OCA\ScanDock\Service\MicrosoftService;
+use OCA\ScanDock\Service\ProgramService;
 use OCA\ScanDock\Service\ReceiverService;
 use OCA\ScanDock\Service\ScanService;
 use OCP\AppFramework\Controller;
@@ -35,6 +36,7 @@ class ReceiverApiController extends Controller {
 		private InboxMapper $inboxMapper,
 		private MailboxService $mailboxes,
 		private MicrosoftService $microsoft,
+		private ProgramService $program,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -64,7 +66,22 @@ class ReceiverApiController extends Controller {
 			'password' => $this->receivers->smbPassword($receiver),
 			'inboxes' => $this->inboxes->export($receiver->getId()),
 			'mail' => $this->mailboxes->export($receiver->getId()),
+			'program' => $this->program->available() ? $this->program->version() : '',
 		]);
+	}
+
+	/** Newer program for the receiver itself */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	#[BruteForceProtection(action: 'scandockToken')]
+	public function program(): JSONResponse {
+		if ($this->receivers->authenticate($this->request->getHeader('X-ScanDock-Token')) === null) {
+			return $this->denied('Unknown receiver');
+		}
+		$program = $this->program->export();
+		return $program === null
+			? new JSONResponse(['error' => 'program', 'message' => 'No signed program', 'retry' => true], Http::STATUS_NOT_FOUND)
+			: new JSONResponse($program);
 	}
 
 	#[PublicPage]

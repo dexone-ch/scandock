@@ -13,7 +13,7 @@ from urllib.parse import parse_qsl, quote, unquote, urlsplit
 URL, OCC = urlsplit(sys.argv[1]), sys.argv[2:]
 RECEIVER = Path(__file__).resolve().parent.parent / "receiver"
 sys.path.insert(0, str(RECEIVER))
-from tests import imap
+from tests import imap, program
 RUN = secrets.token_hex(3)
 PDF = lambda text: b"%PDF-1.4\n" + text.encode() + b"\n%%EOF\n"
 ok = failed = 0
@@ -292,6 +292,35 @@ try:
         mails.stop()
     else:
         print("       (Postfach übersprungen, pymap fehlt)")
+
+    # --- the receiver updates itself from the app
+    folder = Path(OCC[-1]).resolve().parent / "apps/scandock/receiver"
+    state = lambda: json.loads(http_call("GET", "/index.php/apps/scandock/admin/state", headers={**dav.auth, "OCS-APIRequest": "true"})[1])
+    shown = lambda: next(r["version"] for r in state()["receivers"] if r["id"] == int(first))
+    current = state()["program"]["version"]
+    signature = folder / "receiver.sig"
+    kept = signature.read_bytes() if signature.exists() else None
+    get = lambda tok: http_call("GET", "/index.php/apps/scandock/api/v1/program", headers={"X-ScanDock-Token": tok})[0]
+    try:
+        signature.unlink(missing_ok=True)
+        check("Ohne Unterschrift kein Programm", state()["program"]["available"] is False and get(token) == 404)
+        signer = program.Signer(data)
+        signature.write_bytes(signer.sign((folder / "receiver.zip").read_bytes()))
+        check("Programm nur für gekoppelte Empfänger", get(token) == 200 and get("falsch") == 401)
+        old = data / "alt.zip"
+        old.write_bytes(program.build("0.4.99"))
+        proc.terminate(); proc.wait(10)
+        proc = subprocess.Popen([sys.executable, "-B", str(old), "--data", str(data), "run"], cwd=data, stderr=logf,
+                                env={**os.environ, "SCANDOCK_UPDATE_KEY": str(signer.public), "SCANDOCK_BASE": "1"})
+        check("Empfänger wechselt selbst auf die Fassung der App", wait(lambda: f"Updated to version {current}" in (data / "log").read_text(), 40)
+              and "receiver 0.4.99" in (data / "log").read_text() and shown() == current, shown())
+        count = len(dav.list("Umbenannt"))
+        (inbox2 / "erneuert.pdf").write_bytes(PDF("erneuert"))
+        check("Scan kommt mit der neuen Fassung an", wait(lambda: len(dav.list("Umbenannt")) == count + 1, 20))
+    finally:
+        signature.unlink(missing_ok=True)
+        if kept is not None:
+            signature.write_bytes(kept)
 
     # --- access
     def admin(auth):

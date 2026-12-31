@@ -19,7 +19,6 @@ jobs:
         run: |
           test "v$(sed -n 's,.*<version>\(.*\)</version>.*,\1,p' app/appinfo/info.xml)" = "$GITHUB_REF_NAME"
           grep -q "\"${GITHUB_REF_NAME#v}\"" receiver/scandock_receiver/__init__.py
-          grep -q "scandock-receiver:${GITHUB_REF_NAME#v}$" receiver/compose.yaml
       - run: npm ci --ignore-scripts && npm run build
         working-directory: app
       - run: dev/package.sh

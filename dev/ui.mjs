@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Clicks through the admin page. ui.mjs <url> <password file> <picture folder>
 import { chromium } from 'playwright-core'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 
 const [url, pwFile, out] = process.argv.slice(2)
 const browser = await chromium.launch()
-const context = await browser.newContext({ locale: 'de-DE', viewport: { width: 1280, height: 1000 } })
+const context = await browser.newContext({ acceptDownloads: true, locale: 'de-DE', viewport: { width: 1280, height: 1000 } })
 const page = await context.newPage()
 page.setDefaultTimeout(12000)
 const problems = []
@@ -41,6 +41,10 @@ try {
 	check('Kopplungscode wird angezeigt', /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test((await secret())[1]))
 	await page.waitForTimeout(500)
 	await page.screenshot({ path: out + '/1-code.png' })
+	const [file] = await Promise.all([page.waitForEvent('download'), button('compose.yaml herunterladen').click()])
+	const compose = readFileSync(await file.path(), 'utf8')
+	check('Datei für den Empfänger ist ausgefüllt', file.suggestedFilename() === 'compose.yaml' && compose.includes(`SCANDOCK_CODE: "${(await secret())[1]}"`) && compose.includes(`SCANDOCK_URL: "${url}"`))
+	writeFileSync(out + '/compose.yaml', compose)
 	await button('Fertig').click()
 	check('Empfänger in der Liste, HTML wird nicht ausgeführt', await page.locator('.card strong', { hasText: name }).count() === 1)
 

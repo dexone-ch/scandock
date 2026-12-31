@@ -2,6 +2,7 @@ app/vendor/
 app/node_modules/
 app/js/
 app/css/
+app/receiver/
 build/
 .env
 .phpunit.cache/

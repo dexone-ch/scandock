@@ -108,7 +108,7 @@
 			:name="t('scandock', 'Receiver (helper program)')"
 			:description="t('scandock', 'Scanners cannot store directly in Nextcloud. This small program accepts their scans, fetches the attachments from the mailboxes and passes everything on to Nextcloud.')">
 			<p v-if="!state.receivers.length" class="hint">
-				{{ t('scandock', 'Start here: Enter a name and select "Add receiver". Then start the program with the code shown, on a computer that is always on. This can be the Nextcloud server itself.') }}
+				{{ t('scandock', 'Start here: Enter a name and select "Add receiver". You then get a file that starts the program on a device that is always on, for example a NAS or the Nextcloud server itself.') }}
 			</p>
 			<p v-else class="hint">
 				{{ t('scandock', 'One receiver is enough for all scanners that can reach it. As long as it is connected, there is nothing to do here.') }}
@@ -119,6 +119,10 @@
 						<strong>{{ r.name }}</strong>
 						<div class="sd-state" :class="receiverStatus(r).type">
 							{{ receiverStatus(r).text }}
+						</div>
+						<div v-if="outdated(r)" class="muted">
+							{{ outdated(r) }}
+							<a :href="GUIDE" target="_blank" rel="noreferrer noopener">{{ t('scandock', 'Instructions') }}</a>
 						</div>
 					</div>
 					<NcActions force-menu :aria-label="t('scandock', 'Actions for {name}', { name: r.name }, undefined, { escape: false })">
@@ -171,10 +175,12 @@ import InboxDialog from './InboxDialog.vue'
 import MicrosoftDialog from './MicrosoftDialog.vue'
 import SecretDialog from './SecretDialog.vue'
 import api from './api.js'
+import { composeFile } from './compose.js'
 import { mailStatus } from './mail.js'
 
 const REFRESH = 10000
 const OFFLINE_AFTER = 300
+const GUIDE = 'https://github.com/dexone-ch/scandock/blob/main/docs/install.md#update'
 
 const locale = getCanonicalLocale()
 const state = ref(null)
@@ -224,6 +230,18 @@ function receiverStatus(r) {
 	}
 }
 
+/** Receivers update themselves since version 0.5.0 */
+function outdated(r) {
+	const older = (a, b) => a.localeCompare(b, 'en', { numeric: true }) < 0
+	const { version, available } = state.value.program
+	if (!r.version || !older(r.version, version)) {
+		return ''
+	}
+	return available && !older(r.version, '0.5.0')
+		? t('scandock', 'Version {old}. The receiver changes to version {new} by itself within a few minutes. If it does not, renew it by hand.', { old: r.version, new: version })
+		: t('scandock', 'Version {old}. Please renew this receiver by hand once. After that it stays up to date by itself.', { old: r.version })
+}
+
 function scanStatus(s) {
 	if (s.status === 'stored') {
 		return { type: 'success', text: t('scandock', 'Stored') }
@@ -257,14 +275,18 @@ function confirm(title, text, action, label = t('scandock', 'Remove')) {
 		.build().show().catch(() => {})
 }
 
-function showCode(result) {
+function showCode(result, isNew = false) {
 	if (result) {
+		const address = window.location.origin + (window.OC?.webroot ?? '')
 		secret.value = {
 			once: true,
 			title: t('scandock', 'Connect receiver'),
-			hint: t('scandock', 'Enter both values in the .env file of the receiver and start it. The code is valid for 15 minutes.'),
+			hint: isNew
+				? t('scandock', 'Download the file and open it in the container app of your NAS or server, for example as a new project. Or put it into an empty folder and start it there with "docker compose up -d". The code in it is valid for 15 minutes.')
+				: t('scandock', 'Enter both values in the .env or compose.yaml file of the receiver and start it again. The code is valid for 15 minutes.'),
+			file: isNew ? { name: 'compose.yaml', content: composeFile(address, result.code) } : null,
 			rows: [
-				{ label: 'SCANDOCK_URL', value: window.location.origin + (window.OC?.webroot ?? '') },
+				{ label: 'SCANDOCK_URL', value: address },
 				{ label: 'SCANDOCK_CODE', value: result.code },
 			],
 		}
@@ -290,7 +312,7 @@ async function addReceiver() {
 		newReceiver.value = ''
 		addingReceiver.value = false
 	}
-	showCode(result)
+	showCode(result, true)
 }
 
 const renewPairing = async (r) => showCode(await run(() => api.renewPairing(r.id)))
@@ -381,6 +403,9 @@ function inboxSaved(result) {
 	border: 1px solid var(--color-border);
 	border-radius: var(--border-radius-large);
 	overflow-wrap: anywhere;
+}
+.card.receiver {
+	flex-wrap: nowrap;
 }
 .buttons {
 	display: flex;

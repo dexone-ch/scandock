@@ -11,9 +11,10 @@ Many printers can only save scans to a network folder. ScanDock gives them one a
 - File names from a pattern, for example `2026-12-25_14-03-09_Accounting.pdf`
 - Nothing gets lost: the receiver keeps a scan until Nextcloud has confirmed it
 - The receiver only makes outgoing connections, no open port towards Nextcloud
+- Updates with one click in Nextcloud, the receiver follows by itself
 - Administrators are notified about failed scans and silent receivers
 
-**Status: 0.4.2, early version. Tested with a Canon MF657Cdw. Mailboxes have been tested with a test server, the connection also with mailcow. The sign-in at Microsoft has only been tested against a simulated service so far. Feedback is welcome.**
+**Status: 0.5.0, early version. Tested with a Canon MF657Cdw. Mailboxes have been tested with a test server, the connection also with mailcow. The sign-in at Microsoft has only been tested against a simulated service so far. Feedback is welcome.**
 
 ![Admin page](docs/images/uebersicht.png)
 

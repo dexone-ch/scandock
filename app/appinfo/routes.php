@@ -9,6 +9,7 @@ return [
 	'routes' => [
 		['name' => 'receiver_api#pair', 'url' => '/api/v1/pair', 'verb' => 'POST'],
 		['name' => 'receiver_api#config', 'url' => '/api/v1/config', 'verb' => 'GET'],
+		['name' => 'receiver_api#program', 'url' => '/api/v1/program', 'verb' => 'GET'],
 		['name' => 'receiver_api#mail', 'url' => '/api/v1/mail/{inboxId}', 'verb' => 'POST'],
 		['name' => 'receiver_api#mailToken', 'url' => '/api/v1/mail/{inboxId}/token', 'verb' => 'POST'],
 		['name' => 'receiver_api#upload', 'url' => '/api/v1/scans/{uploadId}', 'verb' => 'PUT'],

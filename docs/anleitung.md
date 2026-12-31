@@ -4,7 +4,7 @@ Du brauchst eine Nextcloud (33 bis 35) mit HTTPS und im Netz des Scanners einen 
 
 ## 1. App in Nextcloud installieren
 
-Am einfachsten in Nextcloud unter **Apps**, sobald ScanDock im App Store ist. Sonst `scandock.tar.gz` aus den [Releases](https://github.com/dexone-ch/scandock/releases) in den Ordner `apps` der Nextcloud entpacken, dann:
+Am einfachsten in Nextcloud unter **Apps**. Sonst `scandock.tar.gz` aus den [Releases](https://github.com/dexone-ch/scandock/releases) in den Ordner `apps` der Nextcloud entpacken, dann:
 
     sudo -u www-data php occ app:enable scandock
 
@@ -12,16 +12,13 @@ Am einfachsten in Nextcloud unter **Apps**, sobald ScanDock im App Store ist. So
 
 Scanner können nicht direkt in Nextcloud speichern. Der Empfänger ist ein kleines Programm, das ihre Scans annimmt, die Anhänge aus E-Mail-Postfächern holt und alles an Nextcloud weitergibt. Einer reicht für alle Scanner, die ihn erreichen, auch über VPN.
 
-In Nextcloud **Verwaltungseinstellungen → ScanDock** öffnen, einen Namen eingeben und **Empfänger hinzufügen**. Nextcloud zeigt Adresse und Kopplungscode. Der Code gilt 15 Minuten.
+In Nextcloud **Verwaltungseinstellungen → ScanDock** öffnen, einen Namen eingeben und **Empfänger hinzufügen**. Dann die Datei `compose.yaml` herunterladen. Darin stehen Adresse und Kopplungscode schon. Der Code gilt 15 Minuten.
 
 ## 3. Empfänger starten
 
-Die Datei [compose.yaml](../receiver/compose.yaml) auf dem Linux-Rechner in einen leeren Ordner legen. Daneben eine Datei `.env` anlegen:
+**Ohne Befehl:** Auf einem NAS oder Server mit einer Container-App, die Compose-Dateien öffnen kann, dort ein neues Projekt aus der heruntergeladenen Datei anlegen und starten.
 
-    SCANDOCK_URL=https://cloud.example.org
-    SCANDOCK_CODE=ABCD-EFGH-JKMN
-
-Starten:
+**Mit Befehl:** Sonst die Datei auf dem Linux-Rechner in einen leeren Ordner legen und dort starten:
 
     docker compose up -d
 
@@ -73,11 +70,22 @@ Microsoft erlaubt keine Anmeldung mit Passwort. Einmalig ist deshalb eine App-Re
 
 Für ein freigegebenes Postfach dessen Adresse eintragen und sich mit einem Konto anmelden, das darauf Vollzugriff hat. IMAP muss für das Postfach in Exchange erlaubt sein.
 
+## Aktualisieren
+
+Die App in Nextcloud unter **Apps** aktualisieren. Seit Version 0.5.0 zieht der Empfänger innerhalb weniger Minuten von selbst nach: Er holt das neue Programm aus der App, prüft die Unterschrift und startet es, sobald kein Scan läuft. Klappt etwas nicht, läuft das bisherige Programm weiter.
+
+**Von Hand** ist es nur nötig bei Empfängern vor 0.5.0, oder wenn die Einstellungen länger eine alte Version anzeigen. Dann muss der Container selbst erneuert werden. In der Container-App das Image neu laden und das Projekt neu erstellen, oder im Ordner des Empfängers:
+
+1. In `compose.yaml` als Image `ghcr.io/dexone-ch/scandock-receiver:latest` eintragen und die Zeile `build: .` entfernen, falls vorhanden.
+2. `docker compose pull && docker compose up -d` ausführen.
+
+Kopplung, Einstellungen und wartende Scans bleiben, solange das Volume nicht gelöscht wird. Den Container ab und zu so zu erneuern bringt auch Sicherheitsupdates für Samba und das System darin.
+
 ## Wenn etwas nicht klappt
 
 | Problem | Lösung |
 |---|---|
-| Empfänger bleibt auf „Noch nicht verbunden“ | `docker compose logs` ansehen. Bei abgelaufenem Code einen neuen erzeugen, in `.env` eintragen, `docker compose up -d` |
+| Empfänger bleibt auf „Noch nicht verbunden“ | `docker compose logs` ansehen. Bei abgelaufenem Code einen neuen erzeugen, in `compose.yaml` (bei älteren Installationen in `.env`) eintragen, `docker compose up -d` |
 | Scanner meldet einen Fehler | IP-Adresse, Benutzer und Passwort prüfen. Der Ordnerpfad muss genau so lauten wie unter „Zugang anzeigen“, also mit `Scanner\` beginnen. Er ist nicht der Pfad des Zielordners in Nextcloud. Nach dem Anlegen eine Minute warten. Der Scanner braucht SMB 2 oder neuer |
 | Scan kommt nicht an | Unter „Letzte Scans“ steht der Grund. Der Scan bleibt auf dem Empfänger |
 | Dateityp wird nicht unterstützt | Am Scanner PDF einstellen. Abgelehnte Scans liegen im Datenbereich des Empfängers unter `failed` |

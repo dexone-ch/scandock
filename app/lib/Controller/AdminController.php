@@ -15,6 +15,7 @@ use OCA\ScanDock\Db\ScanMapper;
 use OCA\ScanDock\Exception\MailSettingsException;
 use OCA\ScanDock\Service\InboxService;
 use OCA\ScanDock\Service\MicrosoftService;
+use OCA\ScanDock\Service\ProgramService;
 use OCA\ScanDock\Service\ReceiverService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
@@ -35,6 +36,7 @@ class AdminController extends Controller {
 		private ScanMapper $scans,
 		private IUserSession $session,
 		private MicrosoftService $microsoft,
+		private ProgramService $program,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -48,6 +50,7 @@ class AdminController extends Controller {
 				'lastSeen' => $r->getLastSeen(),
 				'version' => $r->getVersion(),
 			], $this->receiverMapper->findAll()),
+			'program' => ['version' => $this->program->version(), 'available' => $this->program->available()],
 			'inboxes' => $this->inboxes->describeAll(),
 			'microsoft' => $this->microsoft->describe(),
 			'scans' => array_map(static fn (Scan $s): array => [

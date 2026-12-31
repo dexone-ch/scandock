@@ -17,6 +17,7 @@ from . import __version__, mail
 from .api import Api, ApiError
 from .samba import CLOSED, Samba, check
 from .spool import Spool, write_json
+from .update import LAUNCH, Programs, restart, update
 
 log = logging.getLogger("scandock")
 
@@ -24,6 +25,8 @@ CONFIG_EVERY = 60
 MAIL_EVERY = 120
 MAIL_LOGIN_EVERY = 900  # after a wrong password, so that the provider does not lock the account
 POLL_EVERY = 2
+PROVE_WITHIN = 600  # a new version has to reach Nextcloud in this time
+WAIT_FOR_SCANS = 3600  # an update waits for a running scan, but not forever
 
 
 def pair(data: Path, url: str, code: str) -> None:
@@ -55,7 +58,8 @@ def pair_from_env(data: Path, stop: threading.Event) -> None:
             stop.wait(300 if e.reason == "denied" else 15)
 
 
-def run(data: Path, samba: Samba | None, stop: threading.Event) -> None:
+def run(data: Path, samba: Samba | None, stop: threading.Event, programs: Programs) -> bool:
+    """True if the program has to start again."""
     settings = json.loads((data / "receiver.json").read_text())
     api = Api(settings["url"], settings["token"])
     spool = Spool(data)
@@ -100,6 +104,7 @@ def run(data: Path, samba: Samba | None, stop: threading.Event) -> None:
 
     threading.Thread(target=fetch_mail, daemon=True).start()
     next_config = 0.0
+    started, proved, ready_since = time.monotonic(), LAUNCH not in os.environ, None
     try:
         while not stop.is_set():
             try:
@@ -110,6 +115,8 @@ def run(data: Path, samba: Samba | None, stop: threading.Event) -> None:
                         config = fresh
                         write_json(cache, config)
                         log.info("Settings updated, %d inboxes", len(config["inboxes"]))
+                    if ready_since is None and update(programs, api):
+                        ready_since = time.monotonic()
                 if samba:
                     samba.apply(config)
                 else:
@@ -117,12 +124,22 @@ def run(data: Path, samba: Samba | None, stop: threading.Event) -> None:
                         (spool.inbox / box["folder"]).mkdir(exist_ok=True)
                 spool.collect(config["inboxes"])
                 (data / "alive").touch()
+                if not proved and api.answered:
+                    programs.confirm()
+                    proved = True
+                if ready_since is not None and (spool.idle(config["inboxes"]) or time.monotonic() > ready_since + WAIT_FOR_SCANS):
+                    log.info("Starting the new version")
+                    return True
             except Exception:
                 log.exception("Unexpected problem, trying again")
+            if not proved and time.monotonic() > started + PROVE_WITHIN:
+                log.error("This version does not work here")
+                return True
             stop.wait(POLL_EVERY)
     finally:
         if samba:
             samba.stop()
+    return False
 
 
 def poll_mail(boxes: mail.Mail, box: dict, api: Api) -> str:
@@ -153,6 +170,7 @@ def load(api: Api, current: dict) -> dict:
     except ApiError as e:
         if e.reason == "denied":
             # Better an error on the scanner than scans that never arrive
+            api.answered = True
             log.error("Nextcloud does not know this receiver any more, the network folder is closed")
             return CLOSED
         log.warning("Settings could not be loaded: %s", e)
@@ -193,6 +211,10 @@ def main() -> int:
         except OSError:
             return 1
 
+    programs = Programs(args.data)
+    if LAUNCH not in os.environ:
+        programs.launch()
+    log.info("ScanDock receiver %s", __version__)
     stop = threading.Event()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
@@ -203,7 +225,8 @@ def main() -> int:
         print("Not connected yet, set SCANDOCK_URL and SCANDOCK_CODE", file=sys.stderr)
         return 1
     samba = Samba(args.data / "inbox", args.samba_state, args.samba_owner, args.samba_port) if args.samba else None
-    run(args.data, samba, stop)
+    if run(args.data, samba, stop, programs):
+        restart()
     return 0
 
 

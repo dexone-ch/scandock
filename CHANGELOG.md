@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- The receiver updates itself: after an update of the app in Nextcloud, it takes over the new version, checks its signature and goes on with the previous one if the new one does not work. Existing receivers have to be renewed by hand once, see the instructions
+- New receivers start from a file that Nextcloud fills in for download, for example in the container app of a NAS
+- Settings show receivers that are not up to date
+
 ## 0.4.2
 
 - Signed package for the Nextcloud App Store, nothing else has changed

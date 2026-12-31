@@ -114,7 +114,6 @@ OC.L10N.register(
     "The receiver \"{name}\" is not responding. New scans and mail attachments do not arrive at the moment.": "Der Empfänger „{name}“ antwortet nicht. Neue Scans und E-Mail-Anhänge kommen im Moment nicht an.",
     "Receiver (helper program)": "Empfänger (Hilfsprogramm)",
     "Scanners cannot store directly in Nextcloud. This small program accepts their scans, fetches the attachments from the mailboxes and passes everything on to Nextcloud.": "Scanner können nicht direkt in Nextcloud speichern. Dieses kleine Programm nimmt ihre Scans an, holt die Anhänge aus den E-Mail-Postfächern und gibt alles an Nextcloud weiter.",
-    "Start here: Enter a name and select \"Add receiver\". Then start the program with the code shown, on a computer that is always on. This can be the Nextcloud server itself.": "Hier beginnen: Einen Namen eingeben und „Empfänger hinzufügen“ wählen. Danach das Programm mit dem angezeigten Code auf einem Rechner starten, der immer läuft. Das kann auch der Nextcloud-Server selbst sein.",
     "One receiver is enough for all scanners that can reach it. As long as it is connected, there is nothing to do here.": "Ein Empfänger reicht für alle Scanner, die ihn erreichen. Solange er verbunden ist, gibt es hier nichts zu tun.",
     "Actions for {name}": "Aktionen für {name}",
     "Change password for the scanners": "Passwort für die Scanner ändern",
@@ -123,7 +122,13 @@ OC.L10N.register(
     "Add another receiver": "Weiteren Empfänger hinzufügen",
     "Only needed for a location whose scanners cannot reach the existing receiver, for example without a VPN.": "Nur nötig für einen Standort, dessen Scanner den vorhandenen Empfänger nicht erreichen, zum Beispiel ohne VPN.",
     "IP address of the computer with the receiver": "IP-Adresse des Rechners mit dem Empfänger",
-    "Enter both values in the .env file of the receiver and start it. The code is valid for 15 minutes.": "Beide Werte in die Datei .env des Empfängers eintragen und ihn starten. Der Code gilt 15 Minuten.",
-    "Change password": "Passwort ändern"
+    "Change password": "Passwort ändern",
+    "Instructions": "Anleitung",
+    "Download {name}": "{name} herunterladen",
+    "Start here: Enter a name and select \"Add receiver\". You then get a file that starts the program on a device that is always on, for example a NAS or the Nextcloud server itself.": "Hier beginnen: Namen eingeben und „Empfänger hinzufügen“ wählen. Sie bekommen dann eine Datei, mit der das Programm auf einem Gerät startet, das immer läuft, zum Beispiel auf einem NAS oder dem Nextcloud-Server selbst.",
+    "Version {old}. The receiver changes to version {new} by itself within a few minutes. If it does not, renew it by hand.": "Version {old}. Der Empfänger wechselt innerhalb weniger Minuten von selbst auf Version {new}. Falls nicht, bitte von Hand erneuern.",
+    "Version {old}. Please renew this receiver by hand once. After that it stays up to date by itself.": "Version {old}. Bitte diesen Empfänger einmal von Hand erneuern. Danach hält er sich selbst aktuell.",
+    "Download the file and open it in the container app of your NAS or server, for example as a new project. Or put it into an empty folder and start it there with \"docker compose up -d\". The code in it is valid for 15 minutes.": "Datei herunterladen und in der Container-App Ihres NAS oder Servers öffnen, zum Beispiel als neues Projekt. Oder in einen leeren Ordner legen und dort mit „docker compose up -d“ starten. Der Code darin gilt 15 Minuten.",
+    "Enter both values in the .env or compose.yaml file of the receiver and start it again. The code is valid for 15 minutes.": "Beide Werte in der Datei .env oder compose.yaml des Empfängers eintragen und ihn neu starten. Der Code gilt 15 Minuten."
 },
 "nplurals=2; plural=(n != 1);");

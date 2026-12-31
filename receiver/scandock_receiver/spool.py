@@ -122,6 +122,10 @@ class Spool:
                 continue
         return count
 
+    def idle(self, inboxes: list[dict]) -> bool:
+        """No scanner is writing and nothing waits to be picked up."""
+        return not any(p.is_file() for box in inboxes for p in (self.inbox / box["folder"]).glob("*"))
+
     def _settled(self, path: Path) -> bool:
         try:
             st = path.stat()

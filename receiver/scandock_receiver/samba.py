@@ -7,6 +7,7 @@ import os
 import pwd
 import re
 import shutil
+import signal
 import subprocess
 from pathlib import Path
 
@@ -123,7 +124,13 @@ class Samba:
             try:
                 self._process.wait(10)
             except subprocess.TimeoutExpired:
-                self._process.kill()
+                pass
+            try:
+                # Also what is left of open connections, or the port would stay in use
+                os.killpg(self._process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            self._process.wait()
 
     @staticmethod
     def _unix_user(name: str) -> None:

@@ -10,6 +10,8 @@ cd "$(dirname "$0")/.."
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 tar -xzf build/scandock.tar.gz -C "$TMP"
+openssl dgst -sha512 -sign "$KEYS/scandock.key" -out "$TMP/scandock/receiver/receiver.sig" "$TMP/scandock/receiver/receiver.zip"
+openssl dgst -sha512 -verify receiver/update.pem -signature "$TMP/scandock/receiver/receiver.sig" "$TMP/scandock/receiver/receiver.zip"
 ${PHP:-php} "$OCC" integrity:sign-app --privateKey="$KEYS/scandock.key" --certificate="$KEYS/scandock.crt" --path="$TMP/scandock"
 [ -s "$TMP/scandock/appinfo/signature.json" ]
 tar -czf build/scandock.tar.gz --owner=0 --group=0 -C "$TMP" scandock

@@ -22,7 +22,10 @@
 			</template>
 		</dl>
 		<template #actions>
-			<NcButton variant="primary" @click="$emit('close')">
+			<NcButton v-if="file" variant="primary" @click="download">
+				{{ t('scandock', 'Download {name}', { name: file.name }) }}
+			</NcButton>
+			<NcButton :variant="file ? 'secondary' : 'primary'" @click="$emit('close')">
 				{{ t('scandock', 'Done') }}
 			</NcButton>
 		</template>
@@ -36,13 +39,22 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
 
-defineProps({
+const props = defineProps({
 	title: { type: String, required: true },
 	hint: { type: String, default: '' },
 	rows: { type: Array, required: true },
 	once: { type: Boolean, default: false },
+	file: { type: Object, default: null },
 })
 defineEmits(['close'])
+
+function download() {
+	const link = document.createElement('a')
+	link.href = URL.createObjectURL(new Blob([props.file.content], { type: 'application/yaml' }))
+	link.download = props.file.name
+	link.click()
+	URL.revokeObjectURL(link.href)
+}
 
 async function copy(value) {
 	try {

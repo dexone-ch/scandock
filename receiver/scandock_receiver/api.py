@@ -3,6 +3,7 @@
 
 """Client for the ScanDock app in Nextcloud."""
 
+import base64
 import http.client
 import json
 import ssl
@@ -30,6 +31,8 @@ class Api:
         self._base = parts.path + "/index.php/apps/scandock/api/v1"
         self._token = token
         self._timeout = timeout
+        self.answered = False  # Nextcloud has understood this version
+        self.offer = ""  # version of the receiver that belongs to the app
 
     def pair(self, code: str) -> str:
         body = json.dumps({"code": code}).encode()
@@ -39,7 +42,17 @@ class Api:
         data = self._request("GET", "/config")
         if data.get("api") != 2 or not isinstance(data.get("inboxes"), list):
             raise ApiError("App and receiver versions do not match")
+        self.answered = True
+        self.offer = str(data.get("program") or "")
         return data
+
+    def program(self) -> tuple[bytes, bytes]:
+        """The program of the receiver that belongs to the app, with its signature"""
+        data = self._request("GET", "/program")
+        try:
+            return base64.b64decode(data["program"], validate=True), base64.b64decode(data["signature"], validate=True)
+        except (KeyError, TypeError, ValueError) as e:
+            raise ApiError("Unexpected answer from Nextcloud") from e
 
     def mail_status(self, inbox: int, error: str) -> None:
         self._request("POST", f"/mail/{inbox}", json.dumps({"error": error}).encode(), {"Content-Type": "application/json"})
