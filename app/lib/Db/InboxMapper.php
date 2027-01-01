@@ -32,6 +32,15 @@ class InboxMapper extends QBMapper {
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($id))));
 	}
 
+	/** Only this column, the settings may be changed at the same time */
+	public function saveMailState(int $id, array $state): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update($this->getTableName())
+			->set('mail_state', $qb->createNamedParameter(json_encode($state, JSON_THROW_ON_ERROR)))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id)))
+			->executeStatement();
+	}
+
 	/** @return Inbox[] */
 	public function findAll(): array {
 		$qb = $this->db->getQueryBuilder();

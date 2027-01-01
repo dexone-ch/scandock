@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- Nextcloud fetches mails itself. Scan to mail now works without the receiver, so without Docker and without any command. Only scanners that store in a network folder still need it
+- Mailboxes that a receiver already fetches stay as they are. Remove and add them again to let Nextcloud do it
+- New mailboxes are checked at once, and "Fetch now" does not wait for the next background job
+
 ## 0.5.0
 
 - The receiver updates itself: after an update of the app in Nextcloud, it takes over the new version, checks its signature and goes on with the previous one if the new one does not work. Existing receivers have to be renewed by hand once, see the instructions

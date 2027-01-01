@@ -103,7 +103,7 @@
         "Microsoft does not accept the app registration. Has the client secret expired?": "Microsoft akzeptiert die App-Registrierung nicht. Ist der Clientschlüssel abgelaufen?",
         "Sign in at Microsoft": "Bei Microsoft anmelden",
         "Microsoft sign-in": "Microsoft-Anmeldung",
-        "Signed in at Microsoft. The mailbox is checked within two minutes.": "Bei Microsoft angemeldet. Das Postfach wird innerhalb von zwei Minuten geprüft.",
+        "Signed in at Microsoft. The mailbox is checked in a moment.": "Bei Microsoft angemeldet. Das Postfach wird gleich geprüft.",
         "Sign-in at Microsoft did not work. Please try again.": "Die Anmeldung bei Microsoft hat nicht geklappt. Bitte nochmals versuchen.",
         "Kind of account": "Art des Kontos",
         "Microsoft sign-in has to be set up once first.": "Die Microsoft-Anmeldung muss zuerst einmalig eingerichtet werden.",
@@ -112,7 +112,7 @@
         "Microsoft 365 or Outlook.com": "Microsoft 365 oder Outlook.com",
         "The receiver \"{name}\" is not responding. New scans and mail attachments do not arrive at the moment.": "Der Empfänger „{name}“ antwortet nicht. Neue Scans und E-Mail-Anhänge kommen im Moment nicht an.",
         "Receiver (helper program)": "Empfänger (Hilfsprogramm)",
-        "Scanners cannot store directly in Nextcloud. This small program accepts their scans, fetches the attachments from the mailboxes and passes everything on to Nextcloud.": "Scanner können nicht direkt in Nextcloud speichern. Dieses kleine Programm nimmt ihre Scans an, holt die Anhänge aus den E-Mail-Postfächern und gibt alles an Nextcloud weiter.",
+        "Only needed for scanners that store in a network folder. This small program accepts their scans and passes them on to Nextcloud. Mailboxes work without it.": "Nur nötig für Scanner, die in einen Netzwerkordner speichern. Dieses kleine Programm nimmt ihre Scans an und gibt sie an Nextcloud weiter. E-Mail-Postfächer funktionieren ohne.",
         "One receiver is enough for all scanners that can reach it. As long as it is connected, there is nothing to do here.": "Ein Empfänger reicht für alle Scanner, die ihn erreichen. Solange er verbunden ist, gibt es hier nichts zu tun.",
         "Actions for {name}": "Aktionen für {name}",
         "Change password for the scanners": "Passwort für die Scanner ändern",
@@ -124,11 +124,16 @@
         "Change password": "Passwort ändern",
         "Instructions": "Anleitung",
         "Download {name}": "{name} herunterladen",
-        "Start here: Enter a name and select \"Add receiver\". You then get a file that starts the program on a device that is always on, for example a NAS or the Nextcloud server itself.": "Hier beginnen: Namen eingeben und „Empfänger hinzufügen“ wählen. Du bekommst dann eine Datei, mit der das Programm auf einem Gerät startet, das immer läuft, zum Beispiel auf einem NAS oder dem Nextcloud-Server selbst.",
+        "Enter a name and select \"Add receiver\". You then get a file that starts the program on a device that is always on, for example a NAS or the Nextcloud server itself.": "Namen eingeben und „Empfänger hinzufügen“ wählen. Du bekommst dann eine Datei, mit der das Programm auf einem Gerät startet, das immer läuft, zum Beispiel auf einem NAS oder dem Nextcloud-Server selbst.",
         "Version {old}. The receiver changes to version {new} by itself within a few minutes. If it does not, renew it by hand.": "Version {old}. Der Empfänger wechselt innerhalb weniger Minuten von selbst auf Version {new}. Falls nicht, bitte von Hand erneuern.",
         "Version {old}. Please renew this receiver by hand once. After that it stays up to date by itself.": "Version {old}. Bitte diesen Empfänger einmal von Hand erneuern. Danach hält er sich selbst aktuell.",
         "Download the file and open it in the container app of your NAS or server, for example as a new project. Or put it into an empty folder and start it there with \"docker compose up -d\". The code in it is valid for 15 minutes.": "Datei herunterladen und in der Container-App deines NAS oder Servers öffnen, zum Beispiel als neues Projekt. Oder in einen leeren Ordner legen und dort mit „docker compose up -d“ starten. Der Code darin gilt 15 Minuten.",
-        "Enter both values in the .env or compose.yaml file of the receiver and start it again. The code is valid for 15 minutes.": "Beide Werte in der Datei .env oder compose.yaml des Empfängers eintragen und ihn neu starten. Der Code gilt 15 Minuten."
+        "Enter both values in the .env or compose.yaml file of the receiver and start it again. The code is valid for 15 minutes.": "Beide Werte in der Datei .env oder compose.yaml des Empfängers eintragen und ihn neu starten. Der Code gilt 15 Minuten.",
+        "Does your scanner send mails? Then select \"Add mailbox\", nothing else is needed. Scanners that store in a network folder need the receiver further down.": "Verschickt dein Scanner E-Mails? Dann wähle „E-Mail-Postfach hinzufügen“, mehr braucht es nicht. Scanner, die in einen Netzwerkordner speichern, brauchen den Empfänger weiter unten.",
+        "Target folder is missing. Scans wait in the mailbox until you choose a new one.": "Der Zielordner fehlt. Scans warten im Postfach, bis ein neuer ausgewählt ist.",
+        "Fetch now": "Jetzt abholen",
+        "Fetched by": "Abgeholt von",
+        "Last checked {time}. Do the background jobs of Nextcloud run?": "Zuletzt geprüft {time}. Laufen die Hintergrundaufgaben von Nextcloud?"
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

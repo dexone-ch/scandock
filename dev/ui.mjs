@@ -15,6 +15,7 @@ const check = (name, ok) => { console.log((ok ? 'ok     ' : 'FEHLER ') + name); 
 // Dialogs fade in, like a person we do not click before that
 const button = (name, scope = page) => ({
 	click: async () => { await page.waitForTimeout(500); await scope.getByRole('button', { name, exact: true }).click() },
+	isVisible: () => scope.getByRole('button', { name, exact: true }).isVisible(),
 	isDisabled: () => scope.getByRole('button', { name, exact: true }).isDisabled(),
 })
 const secret = async () => (await page.locator('dl.secret code').allTextContents())
@@ -29,6 +30,9 @@ try {
 	page.on('console', (m) => m.type() === 'error' && !m.text().includes('Permissions policy') && problems.push(m.text()))
 	await page.goto(url + '/index.php/settings/admin/scandock')
 	await page.getByRole('heading', { name: 'Empfänger (Hilfsprogramm)' }).waitFor()
+	check('Postfach geht auch ohne Empfänger', await button('E-Mail-Postfach hinzufügen').isVisible())
+	await page.waitForTimeout(500)
+	await page.screenshot({ path: out + '/0-anfang.png', fullPage: true })
 	const another = page.getByRole('button', { name: 'Weiteren Empfänger hinzufügen' })
 	if (await another.count()) {
 		await another.click()
@@ -115,12 +119,15 @@ try {
 	check('Postfach ohne Absender gesperrt', await button('Speichern', mail).isDisabled())
 	await mail.getByLabel('Anhänge annehmen von').fill('rechnung@example.org\n@firma.example')
 	await page.waitForTimeout(500)
+	check('Nextcloud holt das Postfach selbst ab', (await mail.textContent()).includes('Abgeholt von') && (await mail.locator('.vs__selected').first().textContent()).trim() === 'Nextcloud')
 	await page.screenshot({ path: out + '/7-postfach.png' })
 	await button('Speichern', mail).click()
 	const box = page.locator('.card', { hasText: 'Rechnungen per Mail' })
 	await box.waitFor()
 	const shown = await box.textContent()
 	check('Postfach in der Liste, ohne Passwort', shown.includes('scan@example.org') && shown.includes('@firma.example') && !(await page.content()).includes('geheim-im-test'))
+	await box.getByText('Mailserver ist nicht erreichbar').waitFor()
+	check('Neues Postfach wird sofort geprüft', await button('Jetzt abholen', box).isVisible())
 	await button('Bearbeiten', box).click()
 	const again = page.getByRole('dialog', { name: 'E-Mail-Postfach bearbeiten' })
 	await again.getByLabel('Anhänge annehmen von').fill('*')

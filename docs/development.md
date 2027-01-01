@@ -20,6 +20,10 @@
 
 `e2e.py` and `ui.mjs` need a throwaway Nextcloud. The Samba tests run if `smbd` and `smbclient` are installed, as root or with nss_wrapper. The mailbox tests need `pip install pymap`.
 
+## Mailboxes
+
+Inboxes with `receiver_id` 0 are read by the app itself: `BackgroundJob\FetchMail` → `Service\MailFetcher` → `Mail\Imap` and `Mail\Attachments`, without the PHP extension imap. The others are read by their receiver (`scandock_receiver/mail.py`). Both follow the same rules, so change them together.
+
 ## Receiver API, version 1
 
 The receiver authenticates with `X-ScanDock-Token`.

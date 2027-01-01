@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace OCA\ScanDock\Service;
 
 use OCA\ScanDock\Db\InboxMapper;
-use OCA\ScanDock\Db\Receiver;
 use OCA\ScanDock\Db\Scan;
 use OCA\ScanDock\Db\ScanMapper;
 use OCA\ScanDock\Exception\ScanException;
@@ -47,13 +46,13 @@ class ScanService {
 	 * @param resource $body
 	 * @throws ScanException
 	 */
-	public function store(Receiver $receiver, int $inboxId, string $uploadId, string $originalName, string $sha256, int $scannedAt, $body): Scan {
-		$known = $this->scans->findUpload($receiver->getId(), $uploadId);
+	public function store(int $receiverId, int $inboxId, string $uploadId, string $originalName, string $sha256, int $scannedAt, $body): Scan {
+		$known = $this->scans->findUpload($receiverId, $uploadId);
 		if ($known?->getStatus() === Scan::STORED) {
 			return $this->same($known, $sha256);
 		}
 		try {
-			$inbox = $this->inboxes->findForReceiver($inboxId, $receiver->getId());
+			$inbox = $this->inboxes->findForReceiver($inboxId, $receiverId);
 		} catch (DoesNotExistException) {
 			throw new ScanException('inbox_unknown', 'This inbox does not exist any more', 404, true);
 		}
@@ -69,13 +68,13 @@ class ScanService {
 		$scan = null;
 		try {
 			// Look again, a parallel request may have finished in the meantime
-			$scan = $this->scans->findUpload($receiver->getId(), $uploadId);
+			$scan = $this->scans->findUpload($receiverId, $uploadId);
 			if ($scan?->getStatus() === Scan::STORED) {
 				return $this->same($scan, $sha256);
 			}
 			if ($scan === null) {
 				$scan = new Scan();
-				$scan->setReceiverId($receiver->getId());
+				$scan->setReceiverId($receiverId);
 				$scan->setInboxId($inbox->getId());
 				$scan->setUploadId($uploadId);
 				$scan->setOriginalName(mb_substr(mb_scrub($originalName, 'UTF-8'), 0, 255));

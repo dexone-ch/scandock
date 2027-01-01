@@ -29,7 +29,11 @@ class InboxService {
 	}
 
 	public function create(int $receiverId, string $name, string $owner, string $path, string $pattern = self::DEFAULT_PATTERN, ?array $mail = null): Inbox {
-		$this->receivers->find($receiverId);
+		if ($receiverId !== Inbox::NO_RECEIVER) {
+			$this->receivers->find($receiverId);
+		} elseif ($mail === null) {
+			throw new \InvalidArgumentException('A network folder needs a receiver');
+		}
 		$inbox = new Inbox();
 		$this->describe($inbox, $name, $pattern);
 		$this->target($inbox, $owner, $path);

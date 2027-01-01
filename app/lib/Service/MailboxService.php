@@ -13,7 +13,7 @@ use OCA\ScanDock\Exception\MailSettingsException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ICrypto;
 
-/** Settings and state of inboxes that are fed by a mailbox. The receiver fetches the mails. */
+/** Settings and state of inboxes that are fed by a mailbox. The mails are fetched by MailFetcher or a receiver. */
 class MailboxService {
 	public const ERRORS = ['connect', 'tls', 'login', 'folder', 'server', 'signin', 'client'];
 
@@ -113,7 +113,7 @@ class MailboxService {
 		$this->mapper->update($inbox);
 	}
 
-	private function settings(Inbox $inbox): ?array {
+	public function settings(Inbox $inbox): ?array {
 		$stored = $inbox->getMailSettings();
 		// Mailboxes from version 0.3 have no kind of sign-in yet
 		return $stored === null ? null : ['auth' => 'password', ...json_decode($this->crypto->decrypt($stored), true, 8, JSON_THROW_ON_ERROR)];

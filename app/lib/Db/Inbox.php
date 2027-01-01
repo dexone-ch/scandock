@@ -10,7 +10,7 @@ namespace OCA\ScanDock\Db;
 use OCP\AppFramework\Db\Entity;
 
 /**
- * @method int getReceiverId()
+ * @method ?int getReceiverId()
  * @method void setReceiverId(int $v)
  * @method string getName()
  * @method void setName(string $v)
@@ -34,9 +34,15 @@ use OCP\AppFramework\Db\Entity;
  * @method void setMailError(?string $v)
  * @method int getMailNotified()
  * @method void setMailNotified(int $v)
+ * @method ?string getMailState()
+ * @method void setMailState(?string $v)
  */
 class Inbox extends Entity {
-	protected int $receiverId = 0;
+	/** Instead of a receiver, for mailboxes that Nextcloud reads itself */
+	public const NO_RECEIVER = 0;
+
+	/** Null at first, otherwise setting NO_RECEIVER would not count as a change */
+	protected ?int $receiverId = null;
 	protected string $name = '';
 	/** Folder below the network folder "Scanner" */
 	protected string $share = '';
@@ -51,6 +57,8 @@ class Inbox extends Entity {
 	protected int $mailOk = 0;
 	protected ?string $mailError = null;
 	protected int $mailNotified = 0;
+	/** Which mails are done, only for NO_RECEIVER */
+	protected ?string $mailState = null;
 
 	public function __construct() {
 		$this->addType('receiverId', 'integer');

@@ -103,7 +103,7 @@ class ReceiverApiController extends Controller {
 		}
 		try {
 			$scan = $this->scans->store(
-				$receiver,
+				$receiver->getId(),
 				(int)$this->request->getHeader('X-ScanDock-Inbox'),
 				$uploadId,
 				$name,

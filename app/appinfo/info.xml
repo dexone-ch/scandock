@@ -5,10 +5,11 @@
 	<name>ScanDock</name>
 	<summary>Receive scans from network scanners directly in Nextcloud</summary>
 	<summary lang="de">Scans von Netzwerkscannern direkt in Nextcloud empfangen</summary>
-	<description><![CDATA[ScanDock takes scans from network scanners and files them in the right Nextcloud folder. It can also fetch PDF and picture attachments from mailboxes (IMAP, Microsoft 365, Outlook.com).
+	<description><![CDATA[ScanDock takes scans from network scanners and files them in the right Nextcloud folder. There are two ways:
 
-ScanDock needs a small helper program, the receiver, that runs with Docker on the Nextcloud server or another computer in the scanner's network.]]></description>
-	<version>0.5.0</version>
+- **Scan to mail:** ScanDock fetches PDF and picture attachments from a mailbox (IMAP, Microsoft 365, Outlook.com). Nothing else has to be installed.
+- **Scan to a network folder:** This needs a small helper program, the receiver, that runs with Docker on the Nextcloud server or another computer in the scanner's network.]]></description>
+	<version>0.6.0</version>
 	<licence>AGPL-3.0-or-later</licence>
 	<author>ScanDock contributors</author>
 	<namespace>ScanDock</namespace>
@@ -23,6 +24,7 @@ ScanDock needs a small helper program, the receiver, that runs with Docker on th
 	</dependencies>
 	<background-jobs>
 		<job>OCA\ScanDock\BackgroundJob\Maintenance</job>
+		<job>OCA\ScanDock\BackgroundJob\FetchMail</job>
 	</background-jobs>
 	<commands>
 		<command>OCA\ScanDock\Command\ReceiverAdd</command>

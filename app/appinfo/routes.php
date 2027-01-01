@@ -22,6 +22,7 @@ return [
 		['name' => 'admin#createInbox', 'url' => '/admin/inboxes', 'verb' => 'POST'],
 		['name' => 'admin#updateInbox', 'url' => '/admin/inboxes/{id}', 'verb' => 'PUT'],
 		['name' => 'admin#inboxAccess', 'url' => '/admin/inboxes/{id}/access', 'verb' => 'POST'],
+		['name' => 'admin#fetchMail', 'url' => '/admin/inboxes/{id}/mail', 'verb' => 'POST'],
 		['name' => 'microsoft#configure', 'url' => '/admin/microsoft', 'verb' => 'PUT'],
 		['name' => 'microsoft#start', 'url' => '/admin/inboxes/{id}/signin', 'verb' => 'POST'],
 		['name' => 'microsoft#callback', 'url' => '/oauth/microsoft', 'verb' => 'GET'],

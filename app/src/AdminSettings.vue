@@ -13,9 +13,12 @@
 		</NcNoteCard>
 
 		<NcSettingsSection
-			v-if="state?.receivers.length"
+			v-if="state"
 			:name="t('scandock', 'Inboxes')"
 			:description="t('scandock', 'Every inbox is a folder for the scanner or a mailbox and has its own target folder in Nextcloud.')">
+			<p v-if="!state.receivers.length && !state.inboxes.length" class="hint">
+				{{ t('scandock', 'Does your scanner send mails? Then select "Add mailbox", nothing else is needed. Scanners that store in a network folder need the receiver further down.') }}
+			</p>
 			<ul class="cards">
 				<li v-for="i in state.inboxes" :key="i.id" class="card">
 					<div>
@@ -24,10 +27,10 @@
 							{{ i.owner }}: {{ i.path }}
 						</div>
 						<div v-else class="sd-state error">
-							{{ t('scandock', 'Target folder is missing. Scans wait on the receiver until you choose a new one.') }}
+							{{ i.receiverId ? t('scandock', 'Target folder is missing. Scans wait on the receiver until you choose a new one.') : t('scandock', 'Target folder is missing. Scans wait in the mailbox until you choose a new one.') }}
 						</div>
-						<div v-if="i.mail" class="sd-state" :class="mailStatus(i.mail).type">
-							{{ mailStatus(i.mail).text }}
+						<div v-if="i.mail" class="sd-state" :class="mailStatus(i).type">
+							{{ mailStatus(i).text }}
 						</div>
 						<div class="muted">
 							<template v-if="i.mail">
@@ -36,7 +39,7 @@
 							<template v-else>
 								{{ t('scandock', 'Folder path: {path}', { path: i.folder }, undefined, { escape: false }) }}
 							</template>
-							<template v-if="state.receivers.length > 1">
+							<template v-if="state.receivers.length > 1 && i.receiverId">
 								· {{ receiverName(i.receiverId) }}
 							</template>
 						</div>
@@ -47,6 +50,9 @@
 							variant="primary"
 							@click="signIn(i.id)">
 							{{ t('scandock', 'Sign in at Microsoft') }}
+						</NcButton>
+						<NcButton v-if="i.mail && !i.receiverId && (i.mail.signedIn || i.mail.auth !== 'microsoft')" :disabled="fetching.has(i.id)" @click="fetchMail(i.id)">
+							{{ t('scandock', 'Fetch now') }}
 						</NcButton>
 						<NcButton @click="editing = i">
 							{{ t('scandock', 'Edit') }}
@@ -61,10 +67,10 @@
 				</li>
 			</ul>
 			<div class="buttons">
-				<NcButton :variant="state.inboxes.length ? 'secondary' : 'primary'" @click="adding = 'scanner'">
+				<NcButton v-if="state.receivers.length" :variant="state.inboxes.length ? 'secondary' : 'primary'" @click="adding = 'scanner'">
 					{{ t('scandock', 'Add inbox') }}
 				</NcButton>
-				<NcButton @click="adding = 'mail'">
+				<NcButton :variant="state.receivers.length || state.inboxes.length ? 'secondary' : 'primary'" @click="adding = 'mail'">
 					{{ t('scandock', 'Add mailbox') }}
 				</NcButton>
 				<NcButton v-if="state.microsoft.ready" variant="tertiary" @click="settingUp = true">
@@ -73,7 +79,7 @@
 			</div>
 		</NcSettingsSection>
 
-		<NcSettingsSection v-if="state?.receivers.length" :name="t('scandock', 'Latest scans')">
+		<NcSettingsSection v-if="state && (state.receivers.length || state.inboxes.length)" :name="t('scandock', 'Latest scans')">
 			<p v-if="!state.scans.length" class="muted">
 				{{ t('scandock', 'No scans yet') }}
 			</p>
@@ -106,9 +112,9 @@
 		<NcSettingsSection
 			v-if="state"
 			:name="t('scandock', 'Receiver (helper program)')"
-			:description="t('scandock', 'Scanners cannot store directly in Nextcloud. This small program accepts their scans, fetches the attachments from the mailboxes and passes everything on to Nextcloud.')">
+			:description="t('scandock', 'Only needed for scanners that store in a network folder. This small program accepts their scans and passes them on to Nextcloud. Mailboxes work without it.')">
 			<p v-if="!state.receivers.length" class="hint">
-				{{ t('scandock', 'Start here: Enter a name and select "Add receiver". You then get a file that starts the program on a device that is always on, for example a NAS or the Nextcloud server itself.') }}
+				{{ t('scandock', 'Enter a name and select "Add receiver". You then get a file that starts the program on a device that is always on, for example a NAS or the Nextcloud server itself.') }}
 			</p>
 			<p v-else class="hint">
 				{{ t('scandock', 'One receiver is enough for all scanners that can reach it. As long as it is connected, there is nothing to do here.') }}
@@ -163,7 +169,7 @@
 <script setup>
 import { getDialogBuilder, showError, showSuccess } from '@nextcloud/dialogs'
 import { formatRelativeTime, getCanonicalLocale, translate as t } from '@nextcloud/l10n'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcActions from '@nextcloud/vue/components/NcActions'
 import NcButton from '@nextcloud/vue/components/NcButton'
@@ -191,6 +197,7 @@ const adding = ref(false)
 const editing = ref(null)
 const secret = ref(null)
 const settingUp = ref(false)
+const fetching = reactive(new Set())
 let timer
 
 async function load() {
@@ -199,6 +206,26 @@ async function load() {
 		loadError.value = false
 	} catch {
 		loadError.value = true
+		return
+	}
+	// Try new settings and a new sign-in at once instead of with the next background job
+	state.value.inboxes
+		.filter((i) => i.mail && !i.receiverId && !i.mail.checked && (i.mail.signedIn || i.mail.auth !== 'microsoft'))
+		.forEach((i) => fetchMail(i.id))
+}
+
+async function fetchMail(id) {
+	if (fetching.has(id)) {
+		return
+	}
+	fetching.add(id)
+	try {
+		await api.fetchMail(id)
+		state.value = await api.state()
+	} catch {
+		// The next background job tries again, and the state shows the reason
+	} finally {
+		fetching.delete(id)
 	}
 }
 
@@ -362,7 +389,7 @@ function showSignInResult() {
 	address.searchParams.delete('signin')
 	window.history.replaceState(null, '', address)
 	if (result === 'ok') {
-		showSuccess(t('scandock', 'Signed in at Microsoft. The mailbox is checked within two minutes.'))
+		showSuccess(t('scandock', 'Signed in at Microsoft. The mailbox is checked in a moment.'))
 	} else if (result === 'client') {
 		showError(t('scandock', 'Microsoft does not accept the app registration. Has the client secret expired?'))
 	} else {

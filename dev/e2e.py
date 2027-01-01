@@ -214,6 +214,57 @@ try:
             dav.call("DELETE", "Allgemein/" + n)
         check("Postfach entfernt", mail_admin("DELETE", f"inboxes/{mailbox()['id']}")[0] == 200)
 
+        # --- mailbox without a receiver, read by Nextcloud itself
+        other_box = "App " + RUN
+        def own():
+            return next(i for i in mail_admin("GET", "state")[1]["inboxes"] if i["name"] == other_box)
+        fetch = lambda: mail_admin("POST", f"inboxes/{own()['id']}/mail") and own()["mail"]["error"]
+        change = lambda **c: mail_admin("PUT", f"inboxes/{own()['id']}", {"name": other_box, "pattern": "{name}", "mail": {**settings, "password": "", **c}})[0]
+        files = lambda: sorted(dav.list("Mail"))
+        dav.call("MKCOL", "Mail")
+        direct = {"name": other_box, "path": "Mail", "pattern": "{name}"}
+        check("Netzwerkordner nur mit Empfänger", mail_admin("POST", "inboxes", direct)[0] == 400)
+        check("Postfach ohne Empfänger angelegt", mail_admin("POST", "inboxes", {**direct, "mail": settings})[0] == 200 and own()["receiverId"] == 0, own())
+        check("App: unbekanntes Zertifikat abgelehnt", fetch() == "tls", own())
+        occ("security:certificates:import", str(mails.cert))
+        try:
+            check("App: falsches Passwort wird angezeigt", fetch() == "login", own())
+            jobs = re.findall(r"(\d+)\D+FetchMail", occ("background-job:list", "--limit", "500"))
+            check("Hintergrundaufgabe ist angemeldet", len(jobs) == 1, jobs)
+            job = lambda: occ("background-job:execute", "--force-execute", jobs[0])
+            check("Passwort geändert", change(password=imap.PASSWORD) == 200)
+            mails.deliver(imap.message("x@firma.ch", ("alt.pdf", "application/pdf", PDF("alt"))))
+            before = len(mails.flags())
+            job()
+            check("App: Postfach verbunden, alte E-Mails bleiben liegen", own()["mail"]["checked"] and not own()["mail"]["error"] and files() == [], (own(), files()))
+            large = b"%PDF-1.4\n" + os.urandom(20 * 1024 * 1024)
+            mails.deliver(imap.message("Lieferant <Rechnung@firma.ch>", ("Rechnung März.pdf", "application/pdf", PDF("maerz")), ("foto.jpg", "image/jpeg", imap.JPG)))
+            mails.deliver(imap.message("\"x@firma.ch\" <boese@evil.com>", ("fremd.pdf", "application/pdf", PDF("fremd"))))
+            mails.deliver(b"From: x@firma.ch\r\nContent-Type: multipart/mixed; boundary=\r\nContent-Disposition: ;;=?\r\n\r\n\xff\xfe\x00")
+            mails.deliver(imap.message("x@firma.ch", ("gross.pdf", "application/pdf", large)))
+            job()
+            check("App: Anhänge kommen an, nur vom erlaubten Absender", files() == ["Rechnung März.pdf", "foto.jpg", "gross.pdf"], (files(), own()))
+            check("App: Inhalt unverändert", dav.call("GET", "Mail/gross.pdf")[1] == large and dav.call("GET", "Mail/Rechnung März.pdf")[1] == PDF("maerz"))
+            flags = mails.flags()
+            check("App: E-Mails bleiben ungelesen", len(flags) == before + 4 and not any(b"\\Seen" in f for f in flags[before:]), flags)
+            threads = [threading.Thread(target=fetch) for _ in range(3)]
+            mails.deliver(imap.message("x@firma.ch", ("parallel.pdf", "application/pdf", PDF("parallel"))))
+            [x.start() for x in threads]; [x.join() for x in threads]
+            check("App: mehrmals gleichzeitig, nichts doppelt", files() == ["Rechnung März.pdf", "foto.jpg", "gross.pdf", "parallel.pdf"], files())
+            dav.call("DELETE", "Mail")
+            mails.deliver(imap.message("x@firma.ch", ("wartet.pdf", "application/pdf", PDF("wartet"))))
+            check("App: Zielordner fehlt, Postfach bleibt verbunden", fetch() is None and own()["path"] is None, own())
+            dav.call("MKCOL", "Mail")
+            mail_admin("PUT", f"inboxes/{own()['id']}", {"name": other_box, "pattern": "{name}", "path": "Mail"})
+            fetch()
+            check("App: wartender Anhang kommt danach an", files() == ["wartet.pdf"], files())
+            check("App: fehlender Mailordner wird angezeigt", change(folder="Gibt es nicht") == 200 and fetch() == "folder", own())
+            check("App: Server nicht erreichbar wird angezeigt", change(port=1, password=imap.PASSWORD) == 200 and fetch() == "connect", own())
+        finally:
+            occ("security:certificates:remove", "cert.pem")
+        check("Abholen nur für Admins", http_call("POST", f"/index.php/apps/scandock/admin/inboxes/{own()['id']}/mail", "{}", {**stranger.auth, "OCS-APIRequest": "true"})[0] == 403)
+        mail_admin("DELETE", f"inboxes/{own()['id']}")
+
         # --- mailbox at Microsoft
         class Microsoft(http.server.BaseHTTPRequestHandler):
             codes, refresh, calls, broken = {}, "r1", [], None
@@ -278,6 +329,21 @@ try:
             for n in dav.list("Allgemein"):
                 if n.endswith("_Microsoft.pdf"):
                     dav.call("DELETE", "Allgemein/" + n)
+            occ("security:certificates:import", str(mails.cert))
+            mail_admin("POST", "inboxes", {"name": "App-MS " + RUN, "path": "Allgemein", "pattern": "{name}", "mail": {"auth": "microsoft", "user": "scan@firma.ch", "senders": ["@firma.ch"]}})
+            ms = lambda: next(i for i in mail_admin("GET", "state")[1]["inboxes"] if i["name"] == "App-MS " + RUN)
+            look = lambda: mail_admin("POST", f"inboxes/{ms()['id']}/mail") and ms()["mail"]["error"]
+            check("App: Microsoft verlangt Anmeldung", look() == "signin", ms())
+            s, _, raw = browser("POST", at + f"admin/inboxes/{ms()['id']}/signin", {})
+            q = dict(parse_qsl(urlsplit(json.loads(raw)["url"]).query)); Microsoft.codes["c2"] = q
+            back("c2", q["state"])
+            check("App: Microsoft-Postfach verbunden", look() is None and ms()["mail"]["checked"], ms())
+            mails.deliver(imap.message("x@firma.ch", ("Direkt.pdf", "application/pdf", PDF("direkt-ms"))))
+            look()
+            check("App: Anhang aus dem Microsoft-Postfach kommt an", "Direkt.pdf" in dav.list("Allgemein"), (dav.list("Allgemein"), ms()))
+            dav.call("DELETE", "Allgemein/Direkt.pdf")
+            mail_admin("DELETE", f"inboxes/{ms()['id']}")
+            occ("security:certificates:remove", "cert.pem")
             for error, code in (("invalid_client", "client"), ("invalid_grant", "signin")):
                 Microsoft.broken = error
                 restart()

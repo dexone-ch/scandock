@@ -8,12 +8,14 @@ declare(strict_types=1);
 namespace OCA\ScanDock\Controller;
 
 use OCA\ScanDock\AppInfo\Application;
+use OCA\ScanDock\Db\Inbox;
 use OCA\ScanDock\Db\Receiver;
 use OCA\ScanDock\Db\ReceiverMapper;
 use OCA\ScanDock\Db\Scan;
 use OCA\ScanDock\Db\ScanMapper;
 use OCA\ScanDock\Exception\MailSettingsException;
 use OCA\ScanDock\Service\InboxService;
+use OCA\ScanDock\Service\MailFetcher;
 use OCA\ScanDock\Service\MicrosoftService;
 use OCA\ScanDock\Service\ProgramService;
 use OCA\ScanDock\Service\ReceiverService;
@@ -37,6 +39,7 @@ class AdminController extends Controller {
 		private IUserSession $session,
 		private MicrosoftService $microsoft,
 		private ProgramService $program,
+		private MailFetcher $fetcher,
 	) {
 		parent::__construct(Application::APP_ID, $request);
 	}
@@ -94,7 +97,7 @@ class AdminController extends Controller {
 	}
 
 	#[PasswordConfirmationRequired]
-	public function createInbox(int $receiverId, string $name, string $path, string $pattern = '', ?array $mail = null): JSONResponse {
+	public function createInbox(string $name, string $path, int $receiverId = Inbox::NO_RECEIVER, string $pattern = '', ?array $mail = null): JSONResponse {
 		return $this->answer(function () use ($receiverId, $name, $path, $pattern, $mail): array {
 			$inbox = $this->inboxes->create($receiverId, $name, $this->uid(), $path, $pattern, $mail);
 			return $mail === null ? $this->inboxes->access($inbox->getId()) : ['id' => $inbox->getId()];
@@ -112,6 +115,14 @@ class AdminController extends Controller {
 	#[PasswordConfirmationRequired]
 	public function inboxAccess(int $id): JSONResponse {
 		return $this->answer(fn (): array => $this->inboxes->access($id));
+	}
+
+	/** Reads a mailbox now instead of with the next background job */
+	public function fetchMail(int $id): JSONResponse {
+		return $this->answer(function () use ($id): array {
+			$this->fetcher->fetch($id);
+			return [];
+		});
 	}
 
 	#[PasswordConfirmationRequired]

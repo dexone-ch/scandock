@@ -10,7 +10,7 @@ namespace OCA\ScanDock\Db;
 use OCP\AppFramework\Db\Entity;
 
 /**
- * @method int getReceiverId()
+ * @method ?int getReceiverId()
  * @method void setReceiverId(int $v)
  * @method int getInboxId()
  * @method void setInboxId(int $v)
@@ -39,7 +39,8 @@ class Scan extends Entity {
 	public const STORED = 'stored';
 	public const FAILED = 'failed';
 
-	protected int $receiverId = 0;
+	/** Null at first, otherwise setting 0 would not count as a change */
+	protected ?int $receiverId = null;
 	protected int $inboxId = 0;
 	protected string $uploadId = '';
 	protected string $sha256 = '';

@@ -12,10 +12,10 @@
 		<div class="fields">
 			<NcTextField v-model="name" :label="t('scandock', 'Name')" :placeholder="t('scandock', 'For example: Accounting')" required maxlength="100" />
 			<NcSelect
-				v-if="!inbox && receivers.length > 1"
+				v-if="!inbox && choices.length > 1"
 				v-model="receiver"
-				:input-label="t('scandock', 'Receiver')"
-				:options="receivers"
+				:input-label="mail ? t('scandock', 'Fetched by') : t('scandock', 'Receiver')"
+				:options="choices"
 				label="name"
 				:clearable="false" />
 			<template v-if="mail">
@@ -124,7 +124,9 @@ const title = computed(() => {
 	}
 	return props.inbox ? t('scandock', 'Edit inbox') : t('scandock', 'Add inbox')
 })
-const receiver = ref(props.receivers[0])
+// Nextcloud reads mailboxes itself, a receiver only helps if Nextcloud cannot reach the mail server
+const choices = props.mail ? [{ id: 0, name: 'Nextcloud' }, ...props.receivers] : props.receivers
+const receiver = ref(choices[0])
 const path = ref(null)
 const busy = ref(false)
 const error = ref('')

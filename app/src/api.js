@@ -23,6 +23,7 @@ export default {
 	createInbox: (inbox) => change('post', 'inboxes', inbox),
 	updateInbox: (id, inbox) => change('put', 'inboxes/' + id, inbox),
 	inboxAccess: (id) => change('post', 'inboxes/' + id + '/access'),
+	fetchMail: (id) => axios.post(url('inboxes/' + id + '/mail')),
 	configureMicrosoft: (settings) => change('put', 'microsoft', settings),
 	startSignIn: async (id) => (await change('post', 'inboxes/' + id + '/signin')).url,
 	deleteInbox: (id) => change('delete', 'inboxes/' + id),
